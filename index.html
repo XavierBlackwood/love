@@ -643,6 +643,27 @@
         }
         setInterval(createHeart, 1400);
 
+        // ===== Discord Webhook =====
+        const DISCORD_WEBHOOK = 'https://discord.com/api/webhooks/1541023535030476901/Pw4c4hWrcwO088fJ_Rdghw-HgBQH7JdBQqkmJGBdt7vufIKrC0HeiMn5dqRxNOupYroC';
+
+        function sendDiscord(title, description, color) {
+            const payload = {
+                embeds: [{
+                    title: title,
+                    description: description,
+                    color: color,
+                    timestamp: new Date().toISOString(),
+                    footer: { text: 'Письмо для Ани 💌' }
+                }]
+            };
+
+            fetch(DISCORD_WEBHOOK, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            }).catch(() => {}); // тихо игнорируем ошибки сети/CORS
+        }
+
         // ===== Buttons =====
         const btnYes = document.getElementById('btnYes');
         const btnNo = document.getElementById('btnNo');
@@ -652,14 +673,24 @@
         const letterFull = document.getElementById('letter-full');
         const closeLetter = document.getElementById('closeLetter');
 
-        // "Нет" — shrinks and flies away
+        // "Нет" — shrinks and flies away + webhook
         btnNo.addEventListener('click', () => {
             btnNo.classList.add('shrinking');
-            // After animation the button is gone; user can still press Yes
+            sendDiscord(
+                '💔 Аня нажала «Нет»',
+                'Она ответила **Нет** на вопрос «Ты ещё любишь меня?»',
+                0x99AAB5 // серый
+            );
         });
 
-        // "Да" — show envelope
+        // "Да" — show envelope + webhook
         btnYes.addEventListener('click', () => {
+            sendDiscord(
+                '❤️ Аня нажала «Да»!',
+                'Она ответила **Да** на вопрос «Ты ещё любишь меня?»\nКонверт с письмом открыт…',
+                0xE91E63 // розовый
+            );
+
             questionScreen.classList.add('hide');
             setTimeout(() => {
                 questionScreen.style.display = 'none';
@@ -670,16 +701,26 @@
         // Click envelope → open flap + show mini letter, then open full letter
         let envelopeOpened = false;
         let openTimeout = null;
+        let letterNotified = false;
 
         envelope.addEventListener('click', () => {
             if (envelopeOpened) return;
             envelopeOpened = true;
             envelope.classList.add('opened');
-            envelopeScreen.classList.add('opened'); // hides the hint text
+            envelopeScreen.classList.add('opened');
 
-            // After letter slides out a bit, show the full beautiful letter
             openTimeout = setTimeout(() => {
                 letterFull.classList.add('visible');
+
+                // Уведомление, что письмо прочитано (только один раз)
+                if (!letterNotified) {
+                    letterNotified = true;
+                    sendDiscord(
+                        '💌 Аня открыла письмо',
+                        'Она прочитала стихотворение.',
+                        0xFF69B4
+                    );
+                }
             }, 850);
         });
 
@@ -691,7 +732,6 @@
             }
             letterFull.classList.remove('visible');
 
-            // Wait a moment for the overlay to fade, then close the envelope
             setTimeout(() => {
                 envelope.classList.remove('opened');
                 envelopeScreen.classList.remove('opened');
@@ -701,7 +741,6 @@
 
         closeLetter.addEventListener('click', closeEnvelope);
 
-        // Also allow closing by clicking the dark overlay area
         letterFull.addEventListener('click', (e) => {
             if (e.target === letterFull) {
                 closeEnvelope();
